@@ -228,4 +228,43 @@ await t('watch: three checks of the same comment make one draft, not three', asy
   finally { delete process.env.CONNECT_AI_CAB; delete process.env.CONNECT_AI_BROWSER; }
   assert.equal(inbox.list(wh).length, 1);
 });
+// runs a browser script of ours against a hand-made page: evaluate() gets this `document`
+const inPage = async (script, P, doc, extra = {}) => {
+  let out; const clicked = [];
+  const page = {goto: async () => {}, url: async () => 'https://www.instagram.com/', click: async (s) => { clicked.push(s); }, focus: async () => {}, keyboard: {press: async () => {}, insertText: async () => {}}, evaluate: async (fn, arg) => new Function('document', 'return (' + fn + ')')(doc)(arg), ...extra};
+  await new (Object.getPrototypeOf(async () => {}).constructor)('page', 'P', 'W', 'step', 'done', script)(page, P, async () => {}, async () => {}, (v) => { out = v; });
+  return {out, clicked};
+};
+await t('comment scan reads Instagram in Korean as well as in English', async () => {
+  const row = (id, innerText) => ({href: `https://www.instagram.com/p/AbC/c/${id}/?x=1`, innerText, parentElement: null});
+  const links = [row(1, 'min님이 댓글을 남겼습니다: 언제 나와요? 3시간'), row(2, 'min님이 회원님의 댓글에 답글을 남겼습니다: 네 1일'), row(3, 'min님이 회원님의 댓글을 좋아합니다. 2일'), row(4, 'kim commented: when? 3h')];
+  const li = {innerText: 'min\n3시간\n언제 나와요?\n좋아요 2개\n답글 달기\n번역 보기\n답글 1개 보기'};
+  const user = {innerText: 'min', getAttribute: () => '/min/', closest: () => true, parentElement: li};
+  const doc = {querySelectorAll: () => links, querySelector: () => ({innerText: '사진', querySelectorAll: () => [user]})};
+  const {out} = await inPage(replier.SCRIPTS.SCAN, {done: [], me: 'shop'}, doc);
+  assert.deepEqual(out.map((x) => x.kind), ['comment', 'reply', 'like', 'comment']);
+  assert.deepEqual([out[0].user, out[0].text], ['min', '언제 나와요?']);
+});
+await t('replies are sent from an Instagram in Korean', async () => {
+  let pressed = false;
+  const btn = {textContent: '답글 달기', click: () => { pressed = true; }};
+  const a = {innerText: 'min', parentElement: {querySelectorAll: () => [btn], parentElement: null}};
+  const doc = {querySelectorAll: () => [a], querySelector: (s) => (s === 'main textarea' ? {value: '@min '} : {innerText: '곧 나와요'})};
+  const {out, clicked} = await inPage(replier.SCRIPTS.SEND, {jobs: [{commentId: '1', url: 'u', user: 'min', reply: '곧 나와요'}]}, doc);
+  assert.ok(pressed); assert.equal(out[0].status, 'sent'); assert.ok(clicked[0].includes('게시'), clicked[0]);
+});
+await t('a notification we could not read is looked at again next time, never written off', async () => {
+  const wh = home(fs.mkdtempSync(path.join(os.tmpdir(), 'cam-w-')));
+  process.env.CONNECT_AI_BROWSER = 'cab';
+  process.env.CONNECT_AI_CAB = fakeCab(`console.log('__CAM_RESULT__' + JSON.stringify([{kind: 'other', commentId: '21', url: 'u'}, {kind: 'like', commentId: '22', url: 'u'}]))`);
+  try { await replier.scan(wh, {instagram: {handle: 'shop'}}); } finally { delete process.env.CONNECT_AI_CAB; delete process.env.CONNECT_AI_BROWSER; }
+  assert.deepEqual(Object.keys(log.read(wh, 'comment-replier')), ['22']);
+});
+await t('approving a reply that already went out keeps it sent', async () => {
+  const wh = home(fs.mkdtempSync(path.join(os.tmpdir(), 'cam-w-')));
+  const [it] = await queueOrSend(wh, {}, [{commentId: '9', user: 'min', url: 'u', reply: 'ok'}]);
+  log.mark(wh, 'comment-replier', '9', {reply: 'ok'});
+  await replier.sendApproved(wh, {}, it);
+  assert.equal(inbox.list(wh)[0].status, 'sent');
+});
 console.log(`\n${n} passed`);
