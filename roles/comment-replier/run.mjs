@@ -15,7 +15,8 @@ const rows = await page.evaluate(() => [...document.querySelectorAll('main a[hre
   const LIKE = /liked your comment|댓글을 좋아/, REPLY = /replied|답글을 (남겼|달았)/, COMMENT = /commented|댓글을 (남겼|달았)/, MENTION = /mentioned|언급/; // Instagram in English or Korean
   let r = a; for (let i = 0; i < 8 && r && ![LIKE, REPLY, COMMENT, MENTION].some(x => x.test(r.innerText || '')); i++) r = r.parentElement;
   const t = (r && r.innerText || '').replace(/\\s+/g, ' ');
-  return {url: a.href.split('?')[0], kind: LIKE.test(t) ? 'like' : COMMENT.test(t) ? 'comment' : REPLY.test(t) ? 'reply' : 'other', line: t.slice(0, 220)};
+  const head = t.split(': ')[0]; // after the colon are the person's own words
+  return {url: a.href.split('?')[0], kind: LIKE.test(head) ? 'like' : COMMENT.test(head) ? 'comment' : REPLY.test(head) ? 'reply' : 'other', line: t.slice(0, 220)};
 }));
 const seen = new Set(); const fresh = [];
 for (const r of rows) { const m = r.url.match(/\\/p\\/([^/]+)\\/c\\/(\\d+)/); if (!m || seen.has(m[2]) || P.done.includes(m[2])) continue; seen.add(m[2]); fresh.push({...r, post: m[1], commentId: m[2]}); }

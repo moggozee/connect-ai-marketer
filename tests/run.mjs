@@ -77,6 +77,10 @@ await t('watch: prompt carries rules, parser keeps only known ids', () => {
   const r = parseReplies('ok here: [{"commentId":"1","reply":"Gracias!"},{"commentId":"x","reply":"no"}]', cs);
   assert.deepEqual(r, [{commentId: '1', url: 'u1', user: 'ana', reply: 'Gracias!'}]);
 });
+await t('watch: one reply per comment, also when the writer repeats it or sends the id as a number', () => {
+  const r = parseReplies('[{"commentId":11,"reply":"네"},{"commentId":"11","reply":"네!"}]', [{commentId: '11', url: 'u', user: 'min'}]);
+  assert.deepEqual(r, [{commentId: '11', url: 'u', user: 'min', reply: '네'}]);
+});
 await t('benchmarker reads views and age in English and Korean', () => {
   assert.equal(views('1.2M views'), 1200000); assert.equal(views('조회수 3.4만회'), 34000);
   assert.equal(ageDays('3 days ago'), 3); assert.equal(ageDays('2w ago'), 14); assert.equal(ageDays('15h ago'), 0); assert.equal(ageDays('3mo ago'), 90); assert.equal(views('169K'), 169000); assert.equal(ageDays('2주 전'), 14); assert.equal(ageDays('1 year ago'), 365);
@@ -244,6 +248,12 @@ await t('comment scan reads Instagram in Korean as well as in English', async ()
   const {out} = await inPage(replier.SCRIPTS.SCAN, {done: [], me: 'shop'}, doc);
   assert.deepEqual(out.map((x) => x.kind), ['comment', 'reply', 'like', 'comment']);
   assert.deepEqual([out[0].user, out[0].text], ['min', '언제 나와요?']);
+});
+await t('comment scan: what the person wrote does not turn a comment into a like; X numbers with 만 are read whole', async () => {
+  const links = [{href: 'https://www.instagram.com/p/AbC/c/1/', innerText: 'min님이 댓글을 남겼습니다: 이 댓글을 좋아해요 3시간', parentElement: null}];
+  const {out} = await inPage(replier.SCRIPTS.SCAN, {done: [], me: 'shop'}, {querySelectorAll: () => links, querySelector: () => null});
+  assert.deepEqual(out.map((x) => x.kind), ['comment']);
+  assert.equal(numbers({stats: '조회수 1.2만회, 마음에 들어요 3천개'}).views, 12000);
 });
 await t('replies are sent from an Instagram in Korean', async () => {
   let pressed = false;
