@@ -34,7 +34,7 @@ export function openFile(f) {
     const escaped = f.replace(/"/g, '""');
     spawn('cmd.exe', ['/c', `start "" "${escaped}"`], {windowsVerbatimArguments: true, detached: true, stdio: 'ignore'}).unref();
   } else {
-    spawn('xdg-open', [f], {detached: true, stdio: 'ignore'}).unref();
+    spawn('xdg-open', [f], {detached: true, stdio: 'ignore'}).on('error', () => {}).unref(); // no desktop here: the path is printed
   }
 }
 

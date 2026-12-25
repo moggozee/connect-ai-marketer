@@ -306,4 +306,10 @@ await t('every command we print opens on npm 12 too', () => {
   const read = (d) => fs.readdirSync(new URL(d, kit), {recursive: true}).filter((f) => /\.(md|mjs|html)$/.test(f)).map((f) => d + String(f).replaceAll('\\', '/'));
   for (const f of ['README.md', 'README.ko.md', ...['bin/', 'lib/', 'skill/'].flatMap(read)]) assert.ok(!/npx(\.cmd)? github:(wonseokjung|\$)/.test(fs.readFileSync(new URL(encodeURI(f), kit), 'utf8')), f);
 });
+await t('Windows: PATH is searched for eldo.exe / eldo.cmd, a .cmd path with a space is quoted', async () => {
+  const {windowsFind} = await import('../lib/browser.mjs');
+  const dir = 'C:\\Users\\홍 길동\\AppData\\Roaming\\npm';
+  const have = new Set([`${dir}\\eldo`, `${dir}\\eldo.cmd`]);
+  assert.deepEqual(windowsFind('eldo', {Path: `C:\\Windows;${dir}`}, (p) => have.has(p)), {file: `"${dir}\\eldo.cmd"`, args: [], shell: true, path: `${dir}\\eldo.cmd`});
+});
 console.log(`\n${n} passed`);
