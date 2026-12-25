@@ -260,6 +260,15 @@ await t('a notification we could not read is looked at again next time, never wr
   try { await replier.scan(wh, {instagram: {handle: 'shop'}}); } finally { delete process.env.CONNECT_AI_CAB; delete process.env.CONNECT_AI_BROWSER; }
   assert.deepEqual(Object.keys(log.read(wh, 'comment-replier')), ['22']);
 });
+await t('Korean from the writer and the browser survives being cut into pieces', async () => {
+  const slow = path.join(h, 'slow.mjs');
+  const bytes = "const b = Buffer.from('__CAM_RESULT__' + JSON.stringify('가나다') + '\\n'); process.stdin.resume(); process.stdin.on('end', () => { process.stdout.write(b.subarray(0, 16)); setTimeout(() => process.stdout.write(b.subarray(16)), 150); });\n";
+  fs.writeFileSync(slow, bytes);
+  assert.ok((await ask(`node "${slow}"`, 'x')).includes('가나다'));
+  process.env.CONNECT_AI_CAB = slow;
+  const {run: runIt} = await import('../lib/ego.mjs');
+  try { assert.equal(await runIt(wrap('done(1)', {}, {browser: 'cab', role: 'listener'})), '가나다'); } finally { delete process.env.CONNECT_AI_CAB; }
+});
 await t('approving a reply that already went out keeps it sent', async () => {
   const wh = home(fs.mkdtempSync(path.join(os.tmpdir(), 'cam-w-')));
   const [it] = await queueOrSend(wh, {}, [{commentId: '9', user: 'min', url: 'u', reply: 'ok'}]);
