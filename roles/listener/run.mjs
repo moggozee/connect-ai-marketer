@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {wrap, run} from '../../lib/ego.mjs';
 import {writeJson, today} from '../../lib/paths.mjs';
+import {stat} from '../../lib/num.mjs';
 
 export const id = 'listener';
 
@@ -39,7 +40,6 @@ for (const q of P.queries) {
 done(out);
 `;
 
-const num = (s, k) => { const m = (s || '').match(new RegExp('([\\d,.]+)\\s*' + k)); return m ? +m[1].replace(/,/g, '') : 0; };
 
 // the steps the plan panel shows in ELDO, in the order the search runs
 export const plan = (keywords) => keywords.flatMap((q) => ['X 인기 글 읽기: ' + q, 'X 최신 글 읽기: ' + q, '스레드 검색 읽기: ' + q]);
@@ -54,8 +54,8 @@ export function rank(posts, keywords) {
     .map((p) => {
       const tail = p.site === 'threads' ? (p.text.match(/(\d[\d,.]*K?)\s*\n(\d[\d,.]*K?)\s*\n?(\d[\d,.]*K?)?\s*\n?(\d[\d,.]*K?)?\s*$/) || []) : [];
       const k = (v) => !v ? 0 : /K$/.test(v) ? parseFloat(v) * 1000 : +v.replace(/,/g, '');
-      const likes = p.site === 'x' ? num(p.stats, 'like') : k(tail[1]);
-      const views = p.site === 'x' ? num(p.stats, 'view') : 0;
+      const likes = p.site === 'x' ? stat(p.stats, 'like', '마음에 들어요|좋아요') : k(tail[1]);
+      const views = p.site === 'x' ? stat(p.stats, 'view', '조회수?') : 0;
       return {...p, likes, views, score: likes * 10 + views / 100};
     })
     .sort((a, b) => b.score - a.score);

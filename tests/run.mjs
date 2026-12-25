@@ -293,4 +293,12 @@ await t('approving a reply that already went out keeps it sent', async () => {
   await replier.sendApproved(wh, {}, it);
   assert.equal(inbox.list(wh)[0].status, 'sent');
 });
+await t('X numbers are read from an X in Korean too', () => {
+  const p = numbers({stats: '답글 3개, 재게시 5회, 마음에 들어요 12개, 북마크 2개, 조회수 1,234회'});
+  assert.deepEqual([p.views, p.likes, p.replies, p.reposts], [1234, 12, 3, 5]);
+  const q = numbers({stats: '3 답글, 5 재게시, 12 마음에 들어요, 1234 조회수'});
+  assert.deepEqual([q.views, q.likes, q.replies, q.reposts], [1234, 12, 3, 5]);
+  const r = rank([{site: 'x', url: 'a', text: '엘도 좋아요', stats: '마음에 들어요 7개, 조회수 90회'}], ['엘도']);
+  assert.deepEqual([r[0].likes, r[0].views], [7, 90]);
+});
 console.log(`\n${n} passed`);

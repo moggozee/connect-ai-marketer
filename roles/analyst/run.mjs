@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {wrap, run} from '../../lib/ego.mjs';
 import {writeJson, today} from '../../lib/paths.mjs';
-import {count, ageDays, unset} from '../../lib/num.mjs';
+import {count, ageDays, unset, stat} from '../../lib/num.mjs';
 
 export const id = 'analyst';
 const READ_X = `
@@ -51,8 +51,7 @@ done(await page.evaluate(() => ({
 })));
 `;
 
-const n = (s, k) => { const m = (s || '').match(new RegExp('([\\d,.]+)\\s*' + k)); return m ? +m[1].replace(/,/g, '') : 0; };
-export const numbers = (p) => ({...p, views: n(p.stats, 'view'), likes: n(p.stats, 'like'), replies: n(p.stats, 'repl'), reposts: n(p.stats, 'repost')});
+export const numbers = (p) => ({...p, views: stat(p.stats, 'view', '조회수?'), likes: stat(p.stats, 'like', '마음에 들어요|좋아요'), replies: stat(p.stats, 'repl', '답글'), reposts: stat(p.stats, 'repost', '재게시|리포스트')});
 
 // YouTube channel page text → numbers. Works for English and Korean pages.
 export function ytHeader(text) {
