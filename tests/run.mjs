@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import {xLength} from '../lib/xcount.mjs';
 import * as inbox from '../lib/inbox.mjs';
 import * as log from '../lib/log.mjs';
-import {wrap, getEgoBin} from '../lib/ego.mjs';
+import {wrap} from '../lib/ego.mjs';
 import {home} from '../lib/paths.mjs';
 import {rank} from '../roles/listener/run.mjs';
 import {compare} from '../roles/studio-finisher/run.mjs';
@@ -205,18 +205,13 @@ await t('browser choice: CONNECT_AI_BROWSER, then config, then ELDO when install
   assert.deepEqual(r, {agent: 'marketer', argv: ['nodejs'], first: '// connect-ai-marketer on ELDO'});
   assert.ok(B.cabError('[cab] CAB_NOT_RUNNING: ELDO is not running').includes('cab start'));
 });
-await t('getEgoBin returns platform-safe binary name', () => {
-  const bin = getEgoBin();
-  if (process.platform === 'win32') {
-    assert.ok(bin === 'ego-browser.cmd' || bin === 'ego-browser.exe' || bin === 'ego-browser');
-  } else {
-    assert.equal(bin, 'ego-browser');
-  }
-});
 await t('ask captures stderr and fails clearly on non-zero exit', async () => {
   await assert.rejects(
     () => ask('node -e "process.stderr.write(\'auth failed\'); process.exit(1)"', 'hello'),
     /writer process exited with code 1: auth failed/
   );
+});
+await t('a writer that leaves without reading the prompt is an error, not a crash', async () => {
+  await assert.rejects(() => ask('node -e "process.exit(3)"', 'x'.repeat(2000000)), /writer process exited with code 3/);
 });
 console.log(`\n${n} passed`);
