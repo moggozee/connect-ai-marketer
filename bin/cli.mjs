@@ -118,7 +118,7 @@ async function main() {
     if (list.some((c) => c.status === 'fail')) process.exitCode = 1;
     return;
   }
-  if (cmd === 'inbox') { const w = inbox.list(h).filter((x) => ['waiting', 'typed'].includes(x.status)); if (!w.length) return log('  nothing waiting'); for (const x of w) log(`  ${x.id}  ${x.status.padEnd(7)} ${x.role} · ${x.channel}\n      ${x.text.replace(/\n/g, '\n      ')}`); return; }
+  if (cmd === 'inbox') { const w = inbox.open(h); if (!w.length) return log('  nothing waiting'); for (const x of w) log(`  ${x.id}  ${x.status.padEnd(8)} ${x.role} · ${x.channel}\n      ${x.text.replace(/\n/g, '\n      ')}`); return; }
   if (cmd === 'reject') { const r = inbox.setStatus(h, pos[1], 'rejected'); return log(`  ${r.id} rejected`); }
   if (cmd === 'desk') { const f = desk(h); log('  ' + f); if (!flag('no-open')) openFile(f); return; }
   const cfg = config(h);

@@ -269,6 +269,23 @@ await t('Korean from the writer and the browser survives being cut into pieces',
   const {run: runIt} = await import('../lib/ego.mjs');
   try { assert.equal(await runIt(wrap('done(1)', {}, {browser: 'cab', role: 'listener'})), '가나다'); } finally { delete process.env.CONNECT_AI_CAB; }
 });
+await t('today is the day on your clock: 08:30 in Seoul is not yesterday', async () => {
+  const {day} = await import('../lib/paths.mjs');
+  const tz = process.env.TZ; process.env.TZ = 'Asia/Seoul';
+  try {
+    assert.equal(day(new Date('2026-12-24T23:30:00Z')), '2026-12-25');
+    const wh = home(fs.mkdtempSync(path.join(os.tmpdir(), 'cam-w-')));
+    const early = new Date(); early.setHours(0, 30, 0, 0);
+    fs.writeFileSync(path.join(wh, 'logs', 'comment-replier.json'), JSON.stringify({1: {user: 'min', reply: '곧 나와요', at: early.toISOString()}}));
+    assert.ok(fs.readFileSync(desk(wh), 'utf8').includes('1 replies sent today'));
+  } finally { if (tz === undefined) delete process.env.TZ; else process.env.TZ = tz; }
+});
+await t('an approved item that did not go out stays on the list', () => {
+  const wh = home(fs.mkdtempSync(path.join(os.tmpdir(), 'cam-w-')));
+  inbox.add(wh, {role: 'comment-replier', channel: 'instagram', text: '곧 나와요'}); inbox.setStatus(wh, 'a1', 'approved');
+  assert.equal(inbox.open(wh).length, 1);
+  assert.ok(fs.readFileSync(desk(wh), 'utf8').includes('곧 나와요'));
+});
 await t('approving a reply that already went out keeps it sent', async () => {
   const wh = home(fs.mkdtempSync(path.join(os.tmpdir(), 'cam-w-')));
   const [it] = await queueOrSend(wh, {}, [{commentId: '9', user: 'min', url: 'u', reply: 'ok'}]);
