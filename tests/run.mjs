@@ -327,6 +327,11 @@ await t('a comment the older version wrote off as "own or other" is read and ans
   assert.equal(sends(), 1);
   assert.equal(log.read(wh, 'comment-replier')['11'].reply, '곧 나와요');
 }, {autoSend: ['comment-replier']}));
+await t('a draft whose comment id was written as a number still counts as that comment', () => fakeShop('sent', async ({wh, job, check}) => {
+  inbox.add(wh, {role: 'comment-replier', channel: 'instagram', text: job.reply, job: {...job, commentId: 11}});
+  await check();
+  assert.equal(inbox.list(wh).length, 1);
+}));
 await t('replies: one page that breaks does not lose what was already posted', async () => {
   const btn = {textContent: 'Reply', click() {}};
   const a = (u) => ({innerText: u, parentElement: {querySelectorAll: () => [btn], parentElement: null}});
