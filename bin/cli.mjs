@@ -118,7 +118,7 @@ async function main() {
     if (list.some((c) => c.status === 'fail')) process.exitCode = 1;
     return;
   }
-  if (cmd === 'inbox') { const w = inbox.open(h); if (!w.length) return log('  nothing waiting'); for (const x of w) log(`  ${x.id}  ${x.status.padEnd(8)} ${x.role} · ${x.channel}\n      ${x.text.replace(/\n/g, '\n      ')}`); return; }
+  if (cmd === 'inbox') { const w = inbox.open(h); if (!w.length) return log('  nothing waiting'); for (const x of w) log(`  ${x.id}  ${x.status.padEnd(8)} ${x.role} · ${x.channel}\n      ${x.text.replace(/\n/g, '\n      ')}${inbox.note(x) ? '\n      ' + inbox.note(x) : ''}`); return; }
   if (cmd === 'reject') { const r = inbox.setStatus(h, pos[1], 'rejected'); return log(`  ${r.id} rejected`); }
   if (cmd === 'desk') { const f = desk(h); log('  ' + f); if (!flag('no-open')) openFile(f); return; }
   const cfg = config(h);
@@ -129,7 +129,8 @@ async function main() {
     const fn = ROLES[item.role]?.approve;
     if (!fn) throw new Error('Role ' + item.role + ' has no approve step');
     const r = await fn(h, cfg, item);
-    return log(`  ${item.id}: ${r.status}${r.status === 'typed-waiting-for-you' ? ` (the post is typed in ${LABEL[browser(cfg)]}; press Post yourself)` : ''}`);
+    log(`  ${item.id}: ${r.status}${r.status === 'typed-waiting-for-you' ? ` (the post is typed in ${LABEL[browser(cfg)]}; press Post yourself)` : ''}`);
+    const after = inbox.note(inbox.list(h).find((x) => x.id === item.id)); if (after) log('      ' + after); return;
   }
   if (cmd === 'watch') { return flag('once') ? once(h, cfg, log) : watch(h, cfg, {every: +(opt('every', 10)) || 10, log}); }
   if (cmd === 'team') { const r = await runEvent(h, cfg, pos[1], args, log); return log('  log: ' + r.file); }

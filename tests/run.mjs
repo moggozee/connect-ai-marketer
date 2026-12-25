@@ -270,6 +270,86 @@ await t('a notification we could not read is looked at again next time, never wr
   try { await replier.scan(wh, {instagram: {handle: 'shop'}}); } finally { delete process.env.CONNECT_AI_CAB; delete process.env.CONNECT_AI_BROWSER; }
   assert.deepEqual(Object.keys(log.read(wh, 'comment-replier')), ['22']);
 });
+// a stand-in for ELDO that skips the comments we say are done, counts every reply it is asked to post, and answers with `status`
+const fakeShop = async (status, fn, cfg = {}) => {
+  const wh = home(fs.mkdtempSync(path.join(os.tmpdir(), 'cam-w-')));
+  const f = {kind: 'comment', commentId: '11', user: 'min', text: '언제 나와요?', url: 'https://www.instagram.com/p/a/c/11/'};
+  const count = path.join(wh, 'sends.txt'); fs.writeFileSync(count, '');
+  const cab = path.join(wh, 'cab.mjs'), writer = path.join(wh, 'writer.mjs');
+  fs.writeFileSync(cab, `import fs from 'node:fs'; let s = ''; process.stdin.on('data', (d) => (s += d)); process.stdin.on('end', () => {
+    const out = (v) => console.log('__CAM_RESULT__' + JSON.stringify(v)), f = ${JSON.stringify(f)};
+    if (s.includes('insertText')) { fs.appendFileSync(${JSON.stringify(count)}, 'x'); return out([{...f, reply: '곧 나와요', status: ${JSON.stringify(status)}}]); }
+    out(/"done":\\[[^\\]]*"11"/.test(s) ? [] : [f]); });`);
+  fs.writeFileSync(writer, "process.stdin.resume(); process.stdin.on('end', () => console.log(JSON.stringify([{commentId: '11', reply: '곧 나와요'}])));\n");
+  process.env.CONNECT_AI_BROWSER = 'cab'; process.env.CONNECT_AI_CAB = cab;
+  const c = {writer: {command: `node "${writer}"`}, instagram: {handle: 'shop'}, ...cfg}, said = [];
+  try { await fn({wh, cfg: c, check: () => once(wh, c, (x) => said.push(x)), sends: () => fs.readFileSync(count, 'utf8').length, said, job: {commentId: '11', user: 'min', url: f.url, reply: '곧 나와요'}}); }
+  finally { delete process.env.CONNECT_AI_CAB; delete process.env.CONNECT_AI_BROWSER; }
+};
+await t('autoSend: a reply we could not see after pressing Post is never posted again, and waits for you to look', () => fakeShop('unsure', async ({wh, check, sends, said}) => {
+  for (let i = 0; i < 3; i++) await check();
+  assert.equal(sends(), 1);
+  const [it, ...more] = inbox.open(wh);
+  assert.deepEqual([it.status, it.job.url, more.length], ['unsure', 'https://www.instagram.com/p/a/c/11/', 0]);
+  assert.ok(!said.join('\n').includes('1 reply sent'), said.join('\n'));
+  const page = fs.readFileSync(desk(wh), 'utf8');
+  assert.ok(page.includes('0 replies sent today') && page.includes('https://www.instagram.com/p/a/c/11/'));
+}, {autoSend: ['comment-replier']}));
+await t('approve: an unsure reply makes no second draft and cannot be approved into a second post', () => fakeShop('unsure', async ({wh, cfg, check, sends}) => {
+  await check();
+  await replier.sendApproved(wh, cfg, inbox.list(wh)[0]);
+  await check();
+  assert.deepEqual(inbox.list(wh).map((x) => x.status), ['unsure']);
+  assert.equal((await replier.sendApproved(wh, cfg, inbox.list(wh)[0])).status, 'unsure');
+  assert.deepEqual([sends(), inbox.list(wh)[0].status], [1, 'unsure']);
+  const twin = inbox.add(wh, {role: 'comment-replier', channel: 'instagram', text: '곧 나와요', job: inbox.list(wh)[0].job}); // an old second draft of the same comment
+  await replier.sendApproved(wh, cfg, twin);
+  assert.deepEqual([sends(), inbox.list(wh)[1].status], [1, 'unsure']);
+  inbox.setStatus(wh, 'a1', 'failed', {result: 'unsure'}); // how the version before this one kept it, with no log entry
+  fs.rmSync(path.join(wh, 'logs', 'comment-replier.json'));
+  await replier.sendApproved(wh, cfg, inbox.list(wh)[0]);
+  assert.equal(sends(), 1);
+}));
+await t('approve: a reply that did not go out stays on the list with the reason, makes no second draft, and can be tried again', () => fakeShop('no-reply-button', async ({wh, cfg, check, sends}) => {
+  await check();
+  await replier.sendApproved(wh, cfg, inbox.list(wh)[0]);
+  await check();
+  assert.deepEqual(inbox.open(wh).map((x) => [x.id, x.status, x.result]), [['a1', 'failed', 'no-reply-button']]);
+  assert.ok(fs.readFileSync(desk(wh), 'utf8').includes('no-reply-button'));
+  await replier.sendApproved(wh, cfg, inbox.list(wh)[0]);
+  assert.equal(sends(), 2);
+  inbox.setStatus(wh, 'a1', 'rejected');
+  assert.equal(inbox.open(wh).length, 0);
+}));
+await t('a comment the older version wrote off as "own or other" is read and answered after the update', () => fakeShop('sent', async ({wh, check, sends}) => {
+  log.mark(wh, 'comment-replier', '11', {skip: 'own or other'});
+  await check(); await check();
+  assert.equal(sends(), 1);
+  assert.equal(log.read(wh, 'comment-replier')['11'].reply, '곧 나와요');
+}, {autoSend: ['comment-replier']}));
+await t('replies: one page that breaks does not lose what was already posted', async () => {
+  const btn = {textContent: 'Reply', click() {}};
+  const a = (u) => ({innerText: u, parentElement: {querySelectorAll: () => [btn], parentElement: null}});
+  const doc = {querySelectorAll: () => [a('min'), a('kim')], querySelector: (s) => (s === 'main textarea' ? {value: '@min @kim '} : {innerText: '곧 나와요'})};
+  const jobs = [{commentId: '1', url: 'ok', user: 'min', reply: '곧 나와요'}, {commentId: '2', url: 'broken', user: 'min', reply: '네'}, {commentId: '3', url: 'ok', user: 'kim', reply: '곧 나와요'}];
+  const {out} = await inPage(replier.SCRIPTS.SEND, {jobs}, doc, {goto: async (u) => { if (u === 'broken') throw new Error('Timeout 40000ms exceeded'); }});
+  assert.deepEqual(out.map((x) => x.status), ['sent', 'error', 'sent']);
+  let n = 0;
+  const {out: late} = await inPage(replier.SCRIPTS.SEND, {jobs: [jobs[0]]}, doc, {click: async () => { n++; throw new Error('the page closed'); }});
+  assert.equal(late[0].status, 'unsure'); // Post may have been pressed
+});
+await t('crossposter: a post that did not go out stays on the list and can be approved again', async () => {
+  const wh = home(fs.mkdtempSync(path.join(os.tmpdir(), 'cam-w-')));
+  process.env.CONNECT_AI_BROWSER = 'cab';
+  process.env.CONNECT_AI_CAB = fakeCab(`console.log('__CAM_RESULT__' + JSON.stringify({status: 'no-composer'}))`);
+  const {send} = await import('../roles/crossposter/run.mjs');
+  try {
+    draft(wh, {}, {channels: {x: '새 영상'}});
+    await send(wh, {}, 'a1');
+    assert.deepEqual(inbox.open(wh).map((x) => [x.status, x.result]), [['failed', 'no-composer']]);
+    assert.equal((await send(wh, {}, 'a1')).status, 'no-composer');
+  } finally { delete process.env.CONNECT_AI_CAB; delete process.env.CONNECT_AI_BROWSER; }
+});
 await t('Threads numbers are read from a Threads in Korean too', () => {
   const likes = (tail) => rank([{site: 'threads', text: 'AI 직원 이야기\n' + tail, url: 'u'}], ['AI'])[0].likes;
   assert.deepEqual(['1.2만\n35\n12', '3천\n35', '2.4K\n35\n12\n3', '1,234\n35\n12', '35\n12'].map(likes), [12000, 3000, 2400, 1234, 35]);

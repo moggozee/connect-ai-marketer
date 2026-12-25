@@ -41,6 +41,8 @@ done(fresh);
 const SEND = `
 const results = [];
 for (const [i, j] of P.jobs.entries()) {
+  let pressed = false;
+  try { // one page that breaks must not lose what the others did
   await step('답글 ' + (i + 1) + ' 올리기: @' + j.user);
   await page.goto(j.url, {timeout: 40000}); await W(3500);
   const ok = await page.evaluate((user) => {
@@ -53,17 +55,22 @@ for (const [i, j] of P.jobs.entries()) {
   const pre = await page.evaluate(() => document.querySelector('main textarea') && document.querySelector('main textarea').value);
   if (!pre || !pre.includes('@' + j.user)) { results.push({...j, status: 'wrong-target'}); continue; }
   await page.focus('main textarea'); await page.keyboard.press('End'); await page.keyboard.insertText(j.reply); await W(500);
+  pressed = true;
   await page.click("loc=role:button[name='" + ok + "']").catch(() => page.click('text="' + ok + '"'));
   await W(4000);
   const posted = await page.evaluate((r) => (document.querySelector('main') && document.querySelector('main').innerText || '').includes(r.slice(0, 20)), j.reply);
   results.push({...j, status: posted ? 'sent' : 'unsure'});
+  } catch (e) { results.push({...j, status: pressed ? 'unsure' : 'error', why: String(e && e.message || e).split('\\n')[0].slice(0, 200)}); }
   await W(15000 + Math.floor(Math.random() * 15000));
 }
 done(results);
 `;
 
+// comments we are done with. 'own or other' is how older versions wrote off every line of an Instagram in Korean: those are read once more
+const handled = (h) => Object.entries(log.read(h, id)).filter(([, v]) => v?.skip !== 'own or other').map(([k]) => k);
+
 export async function scan(h, cfg) {
-  const done = Object.keys(log.read(h, id));
+  const done = handled(h);
   const found = await run(wrap(SCAN, {done, me: cfg.instagram?.handle || ''}, {role: id, plan: ['인스타 알림 읽기', '새 댓글 읽기']}));
   // 'other' is a line we could not read (another language, a new wording): not marked, so it is never lost
   for (const f of found.filter((x) => x.kind === 'like' || (x.user && x.user === cfg.instagram?.handle))) log.mark(h, id, f.commentId, {skip: f.kind === 'like' ? 'like on our reply' : 'own'});
@@ -76,23 +83,33 @@ export async function scan(h, cfg) {
 // jobs: [{commentId, url, user, reply}]
 export async function send(h, cfg, jobs) {
   const sig = cfg.replies?.signature ? ' ' + cfg.replies.signature : '';
-  const todo = jobs.filter((j) => !log.read(h, id)[j.commentId]).map((j) => ({...j, reply: j.reply.trim() + sig}));
+  const done = handled(h);
+  const todo = jobs.filter((j) => !done.includes(String(j.commentId))).map((j) => ({...j, reply: j.reply.trim() + sig}));
   if (!todo.length) return [];
   const res = await run(wrap(SEND, {jobs: todo}, {role: id, plan: todo.map((j, i) => '답글 ' + (i + 1) + ' 올리기: @' + j.user)}), {timeoutMs: 60000 * (2 + todo.length)});
-  for (const r of res) if (r.status === 'sent') log.mark(h, id, r.commentId, {user: r.user, url: r.url, reply: r.reply});
+  for (const r of res) {
+    if (r.status === 'sent') log.mark(h, id, r.commentId, {user: r.user, url: r.url, reply: r.reply});
+    if (r.status === 'unsure') log.mark(h, id, r.commentId, {user: r.user, url: r.url, unsure: true}); // Post was pressed: never a second time
+  }
   return res;
 }
 
 // Replies go out on their own only when config.autoSend lists this role; otherwise each waits in the inbox.
 import * as inbox from '../../lib/inbox.mjs';
 export async function queueOrSend(h, cfg, jobs) {
-  if ((cfg.autoSend || []).includes(id)) return send(h, cfg, jobs);
-  return jobs.filter((j) => !log.read(h, id)[j.commentId]).map((j) => inbox.add(h, {role: id, channel: 'instagram', text: j.reply, job: j}));
+  if ((cfg.autoSend || []).includes(id)) {
+    const res = await send(h, cfg, jobs);
+    for (const r of res) if (r.status === 'unsure') inbox.add(h, {role: id, channel: 'instagram', text: r.reply, status: 'unsure', result: 'unsure', job: {commentId: r.commentId, url: r.url, user: r.user, reply: r.reply}});
+    return res;
+  }
+  const done = handled(h);
+  return jobs.filter((j) => !done.includes(String(j.commentId))).map((j) => inbox.add(h, {role: id, channel: 'instagram', text: j.reply, job: j}));
 }
 export async function sendApproved(h, cfg, item) {
+  if (item.status === 'unsure' || item.result === 'unsure' || log.read(h, id)[item.job.commentId]?.unsure) { inbox.setStatus(h, item.id, 'unsure'); return {...item.job, status: 'unsure'}; } // it may be up already
   inbox.setStatus(h, item.id, 'approved');
   const [r] = await send(h, cfg, [item.job]);
-  inbox.setStatus(h, item.id, !r || r.status === 'sent' ? 'sent' : 'failed', {result: r?.status || 'already-replied'});
+  inbox.setStatus(h, item.id, !r || r.status === 'sent' ? 'sent' : r.status === 'unsure' ? 'unsure' : 'failed', {result: r?.status === 'error' ? r.why || 'error' : r?.status || 'already-replied'});
   return r || {status: 'already-replied'};
 }
 

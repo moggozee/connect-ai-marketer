@@ -47,7 +47,7 @@ export async function send(h, cfg, approvalId) {
   const item = inbox.list(h).find((x) => x.id === approvalId);
   if (!item) throw new Error('No approval ' + approvalId);
   if (item.role !== id) throw new Error(approvalId + ' belongs to ' + item.role);
-  if (!['approved', 'waiting'].includes(item.status)) throw new Error(approvalId + ' is ' + item.status);
+  if (!['approved', 'waiting', 'failed'].includes(item.status)) throw new Error(approvalId + ' is ' + item.status);
   inbox.setStatus(h, approvalId, 'approved');
   const finalClick = !!cfg.crossposter?.finalClick;
   const r = await run(wrap(TYPE, {url: COMPOSE[item.channel], channel: item.channel, text: item.text, finalClick}, {role: id, plan: ['작성 창 열기', '글 입력', finalClick ? '게시' : '게시 버튼 앞에서 멈춤'], keep: !finalClick}), {timeoutMs: 120000});
