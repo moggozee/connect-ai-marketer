@@ -13,7 +13,8 @@ import {compare} from '../roles/studio-finisher/run.mjs';
 import {draft} from '../roles/crossposter/run.mjs';
 import {queueOrSend} from '../roles/comment-replier/run.mjs';
 import {plan, ROLES} from '../lib/team.mjs';
-import {writerPrompt, parseReplies, ask} from '../lib/watch.mjs';
+import {writerPrompt, parseReplies, ask, once} from '../lib/watch.mjs';
+import * as replier from '../roles/comment-replier/run.mjs';
 import {views, ageDays, patterns, rows as benchRows, summary as benchSummary, report as benchReport, ready as benchReady} from '../roles/benchmarker/run.mjs';
 import {numbers, ytHeader, ytItem, upsertCsv, parseCsv, latest, ready as analystReady} from '../roles/analyst/run.mjs';
 import {count, seconds, clock, unset} from '../lib/num.mjs';
@@ -213,5 +214,18 @@ await t('ask captures stderr and fails clearly on non-zero exit', async () => {
 });
 await t('a writer that leaves without reading the prompt is an error, not a crash', async () => {
   await assert.rejects(() => ask('node -e "process.exit(3)"', 'x'.repeat(2000000)), /writer process exited with code 3/);
+});
+// a stand-in for ELDO: answers every run with the same comments, whatever the script asks
+const fakeCab = (out) => { const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'cam-cab-')), 'cab.mjs'); fs.writeFileSync(f, `process.stdin.resume(); process.stdin.on('end', () => { ${out} });\n`); return f; };
+await t('watch: three checks of the same comment make one draft, not three', async () => {
+  const wh = home(fs.mkdtempSync(path.join(os.tmpdir(), 'cam-w-')));
+  const f = {kind: 'comment', commentId: '11', user: 'min', text: '언제 나와요?', url: 'https://www.instagram.com/p/a/c/11/'};
+  process.env.CONNECT_AI_BROWSER = 'cab';
+  process.env.CONNECT_AI_CAB = fakeCab(`console.log('__CAM_RESULT__' + JSON.stringify([${JSON.stringify(f)}]))`);
+  const writer = path.join(wh, 'writer.mjs');
+  fs.writeFileSync(writer, "process.stdin.resume(); process.stdin.on('end', () => console.log(JSON.stringify([{commentId: '11', reply: '곧 나와요'}])));\n");
+  try { for (let i = 0; i < 3; i++) await once(wh, {writer: {command: `node "${writer}"`}, instagram: {handle: 'shop'}}, () => {}); }
+  finally { delete process.env.CONNECT_AI_CAB; delete process.env.CONNECT_AI_BROWSER; }
+  assert.equal(inbox.list(wh).length, 1);
 });
 console.log(`\n${n} passed`);
