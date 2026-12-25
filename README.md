@@ -4,7 +4,7 @@
 [Live page](https://wonseokjung.github.io/connect-ai-marketer/) · CONNECT AI LAB · AI education for everyone · source available under MIT + Commons Clause (free to use, not for resale) · runs on [ELDO](https://eldobrowser.com) or [Ego Lite](https://lite.ego.app)
 
 ```bash
-npx github:wonseokjung/connect-ai-marketer setup
+npx --allow-git=root github:wonseokjung/connect-ai-marketer setup
 ```
 
 The short form `npx connect-ai-marketer` is coming with the npm release. Until then, use the `github:` line above everywhere.
@@ -21,7 +21,7 @@ The short form `npx connect-ai-marketer` is coming with the npm release. Until t
 
 ## First time? In this order
 
-1. **Install Node.js**: get the LTS from [nodejs.org](https://nodejs.org). Open a new terminal (PowerShell on Windows); `node -v` should be v20 or newer (ELDO needs 20; with Ego Lite, 18 is enough).
+1. **Install Node.js**: get the LTS from [nodejs.org](https://nodejs.org). Open a new terminal (PowerShell on Windows); `node -v` should be v20 or newer (ELDO needs 20; with Ego Lite, 18 is enough). npx gets the kit from GitHub, so you also need [Git](https://git-scm.com) (`git --version` should print a number).
 2. **Install a browser for the team**, one of these:
    - **ELDO** (ours, first choice): [eldobrowser.com](https://eldobrowser.com) (free macOS / Windows). The team works there as the agent `marketer`, each run in a new space with its steps on screen.
    - **Ego Lite**: download it at [lite.ego.app](https://lite.ego.app), open it and finish the first-run steps. macOS will not open it: System Settings > Privacy & Security > Open Anyway. Windows: finish the first-run steps, then open a new PowerShell.
@@ -29,13 +29,13 @@ The short form `npx connect-ai-marketer` is coming with the npm release. Until t
 3. **One vibe-coding tool**: Claude Code, ChatGPT Codex or Antigravity (Gemini). It writes the words.
 4. **One install line** in the terminal (or ask your vibe-coding tool to run it):
    ```bash
-   npx github:wonseokjung/connect-ai-marketer setup
+   npx --allow-git=root github:wonseokjung/connect-ai-marketer setup
    ```
 5. **Sign in inside that browser** to the sites the team works on (Instagram, X, Threads, YouTube Studio). Passwords and 2-step codes are yours to type.
 6. **Check, then go on duty**:
    ```bash
-   npx github:wonseokjung/connect-ai-marketer doctor
-   npx github:wonseokjung/connect-ai-marketer watch
+   npx --allow-git=root github:wonseokjung/connect-ai-marketer doctor
+   npx --allow-git=root github:wonseokjung/connect-ai-marketer watch
    ```
 
 ## The team
@@ -73,21 +73,21 @@ watch              ─▶ comments every 10 min, the daily event once a day
 ## Commands
 
 ```bash
-npx github:wonseokjung/connect-ai-marketer doctor            # what is missing, and the exact fix
-npx github:wonseokjung/connect-ai-marketer roles
-npx github:wonseokjung/connect-ai-marketer watch             # on duty 24/7
-npx github:wonseokjung/connect-ai-marketer run benchmarker bench --kw "your topic" --days 14
-npx github:wonseokjung/connect-ai-marketer run analyst read  # x.handle and youtube.handle in config.json
-npx github:wonseokjung/connect-ai-marketer run listener listen --kw "your product"
-npx github:wonseokjung/connect-ai-marketer run breakdown grab --url <post>
-npx github:wonseokjung/connect-ai-marketer run comment-replier scan
-npx github:wonseokjung/connect-ai-marketer run comment-replier send --file replies.json
-npx github:wonseokjung/connect-ai-marketer team before-upload --kw "your topic"
-npx github:wonseokjung/connect-ai-marketer team new-video --video <id> --sheet sheet.json --post post.json
-npx github:wonseokjung/connect-ai-marketer inbox
-npx github:wonseokjung/connect-ai-marketer approve a3
-npx github:wonseokjung/connect-ai-marketer desk
-npx github:wonseokjung/connect-ai-marketer xcount "새 영상 올렸어요 https://youtu.be/..."
+npx --allow-git=root github:wonseokjung/connect-ai-marketer doctor            # what is missing, and the exact fix
+npx --allow-git=root github:wonseokjung/connect-ai-marketer roles
+npx --allow-git=root github:wonseokjung/connect-ai-marketer watch             # on duty 24/7
+npx --allow-git=root github:wonseokjung/connect-ai-marketer run benchmarker bench --kw "your topic" --days 14
+npx --allow-git=root github:wonseokjung/connect-ai-marketer run analyst read  # x.handle and youtube.handle in config.json
+npx --allow-git=root github:wonseokjung/connect-ai-marketer run listener listen --kw "your product"
+npx --allow-git=root github:wonseokjung/connect-ai-marketer run breakdown grab --url <post>
+npx --allow-git=root github:wonseokjung/connect-ai-marketer run comment-replier scan
+npx --allow-git=root github:wonseokjung/connect-ai-marketer run comment-replier send --file replies.json
+npx --allow-git=root github:wonseokjung/connect-ai-marketer team before-upload --kw "your topic"
+npx --allow-git=root github:wonseokjung/connect-ai-marketer team new-video --video <id> --sheet sheet.json --post post.json
+npx --allow-git=root github:wonseokjung/connect-ai-marketer inbox
+npx --allow-git=root github:wonseokjung/connect-ai-marketer approve a3
+npx --allow-git=root github:wonseokjung/connect-ai-marketer desk
+npx --allow-git=root github:wonseokjung/connect-ai-marketer xcount "새 영상 올렸어요 https://youtu.be/..."
 ```
 
 Work folder: `~/.connect-ai-marketer` (`config.json`, `team.json`, `out/`, `logs/`, `inbox/`). Nothing is written inside the kit.
@@ -97,7 +97,7 @@ Work folder: `~/.connect-ai-marketer` (`config.json`, `team.json`, `out/`, `logs
 Start with `doctor`. Every failing line comes with the fix in English and Korean. Still stuck? Paste the doctor output into your vibe-coding tool and ask it to fix it.
 
 **Windows: "running scripts is disabled on this system"**
-PowerShell is blocking `npx`. Type `npx.cmd` instead of `npx` (for example `npx.cmd github:wonseokjung/connect-ai-marketer setup`), or run the same line in Command Prompt (cmd). To allow scripts for your own user only: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+PowerShell is blocking `npx`. Type `npx.cmd` instead of `npx` (for example `npx.cmd --allow-git=root github:wonseokjung/connect-ai-marketer setup`), or run the same line in Command Prompt (cmd). To allow scripts for your own user only: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
 
 **"node", "npx" or "ego-browser" is not recognized / command not found**
 A terminal reads the PATH only when it opens. After installing Node.js, or after finishing Ego Lite's first-run steps, close the terminal and open a new one. On macOS, `export PATH="$HOME/.local/bin:$PATH"` fixes the current window for ego-browser.
@@ -121,7 +121,7 @@ Setup copies `skill/SKILL.md` to `~/.claude/skills/connect-ai-marketer` (Claude 
 Many company PCs block new browsers or scripts by policy. Use a personal computer, or ask your IT team to allow Ego Lite and Node.js. Do not work around the policy.
 
 **Every `npx github:` run is slow**
-npx fetches the kit from GitHub each time. To keep it installed: `npm install -g github:wonseokjung/connect-ai-marketer`, then run `connect-ai-marketer doctor`.
+npx fetches the kit from GitHub each time. To keep it installed: `npm install -g --allow-git=root github:wonseokjung/connect-ai-marketer`, then run `connect-ai-marketer doctor`.
 
 ## Add your own role
 Copy `roles/listener/`, edit `role.json` and `run.mjs`, register it in `lib/team.mjs`, add a step to `team.json`. The agent skill (`skill/SKILL.md`) tells your agent how the team works.
@@ -135,7 +135,7 @@ Node 20+ (18+ with Ego Lite), macOS or Windows, ELDO or Ego Lite installed and s
 <!-- team:start -->
 ## CONNECT AI LAB's 14 AI employees · ELDO Browser
 
-I build AI employees in the open, one by one. Grab the one you need, or browse and hire all 14 with [ELDO Browser](https://eldobrowser.com) and [`wonseokjung/eldo`](https://github.com/wonseokjung/eldo) (`npx github:wonseokjung/eldo`).
+I build AI employees in the open, one by one. Grab the one you need, or browse and hire all 14 with [ELDO Browser](https://eldobrowser.com) and [`wonseokjung/eldo`](https://github.com/wonseokjung/eldo) (`npx --allow-git=root github:wonseokjung/eldo`).
 
 <table>
 <tr><td width="34%" valign="top"><b>ELDO Browser · Open-Source Hub</b><br><a href="https://eldobrowser.com"><code>eldobrowser.com</code></a> · <a href="https://github.com/wonseokjung/eldo"><code>eldo</code></a></td><td valign="top">The free Browser for AI Agents (Apple Notarized macOS &amp; Windows). Sign in once; AI employees work in isolated gold spaces and hand off auth and payments to you.</td></tr>

@@ -8,7 +8,7 @@ description: The marketing team of an unmanned AI company, on duty 24/7 in the u
 You are the brain; the kit is the hands. Each role does one job in the user's own browser with their own logins: ELDO (`cab`) when it is installed, else Ego Lite. `"browser": "cab"` or `"ego"` in config.json, or `CONNECT_AI_BROWSER=cab|ego`, picks one. In ELDO the team works as the agent `marketer`; every run makes a new space named for the role and the time (댓글 담당 09:30), the plan panel shows its steps, and at the end it closes only its own tabs (a typed post or a filled form stays open for the user).
 You write the words (replies, posts). The kit scans, checks, queues and types.
 
-`CAM` below means `npx github:wonseokjung/connect-ai-marketer` (or `connect-ai-marketer` if the user installed it with `npm install -g`; `CAM` once it is on npm). On Windows PowerShell, if scripts are blocked, use `npx.cmd`.
+`CAM` below means `npx --allow-git=root github:wonseokjung/connect-ai-marketer` (or `connect-ai-marketer` if the user installed it with `npm install -g`; `CAM` once it is on npm). On Windows PowerShell, if scripts are blocked, use `npx.cmd`.
 
 <!-- connect-ai-lab:brand -->
 ## Brand: CONNECT AI LAB, AI BUSINESS (chat only)

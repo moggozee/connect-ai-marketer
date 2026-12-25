@@ -301,4 +301,9 @@ await t('X numbers are read from an X in Korean too', () => {
   const r = rank([{site: 'x', url: 'a', text: '엘도 좋아요', stats: '마음에 들어요 7개, 조회수 90회'}], ['엘도']);
   assert.deepEqual([r[0].likes, r[0].views], [7, 90]);
 });
+await t('every command we print opens on npm 12 too', () => {
+  const kit = new URL('..', import.meta.url);
+  const read = (d) => fs.readdirSync(new URL(d, kit), {recursive: true}).filter((f) => /\.(md|mjs|html)$/.test(f)).map((f) => d + String(f).replaceAll('\\', '/'));
+  for (const f of ['README.md', 'README.ko.md', ...['bin/', 'lib/', 'skill/'].flatMap(read)]) assert.ok(!/npx(\.cmd)? github:(wonseokjung|\$)/.test(fs.readFileSync(new URL(encodeURI(f), kit), 'utf8')), f);
+});
 console.log(`\n${n} passed`);

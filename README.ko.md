@@ -4,7 +4,7 @@
 [라이브 페이지](https://wonseokjung.github.io/connect-ai-marketer/) · CONNECT AI LAB · 모두를 위한 AI 교육 · MIT + Commons Clause 공개 코드(무료로 쓰되 판매 금지) · [ELDO](https://eldobrowser.com) 또는 [에고라이트(Ego Lite)](https://lite.ego.app) 위에서 동작
 
 ```bash
-npx github:wonseokjung/connect-ai-marketer setup
+npx --allow-git=root github:wonseokjung/connect-ai-marketer setup
 ```
 
 짧은 명령 `npx connect-ai-marketer` 는 npm 배포와 함께 열립니다. 그 전까지는 위의 `github:` 한 줄을 그대로 쓰세요.
@@ -21,7 +21,7 @@ npx github:wonseokjung/connect-ai-marketer setup
 
 ## 처음이면 이 순서대로
 
-1. **Node.js 설치**: [nodejs.org](https://nodejs.org)에서 LTS를 받아 설치합니다. 터미널(윈도우는 PowerShell)을 새로 열고 `node -v`가 v20 이상이면 됩니다(ELDO는 20 이상, 에고라이트만 쓰면 18 이상).
+1. **Node.js 설치**: [nodejs.org](https://nodejs.org)에서 LTS를 받아 설치합니다. 터미널(윈도우는 PowerShell)을 새로 열고 `node -v`가 v20 이상이면 됩니다(ELDO는 20 이상, 에고라이트만 쓰면 18 이상). npx 가 GitHub 에서 킷을 받아 오니 [Git](https://git-scm.com)도 있어야 합니다(`git --version` 에 숫자가 나오면 됩니다).
 2. **팀이 일할 브라우저 설치**, 둘 중 하나:
    - **ELDO** (우리 브라우저, 먼저 권해요): [eldobrowser.com](https://eldobrowser.com) (free macOS / Windows). 팀은 거기서 `marketer` 에이전트로 일하고, 돌릴 때마다 새 공간에서 단계가 화면에 보여요.
    - **에고라이트**: [lite.ego.app](https://lite.ego.app)에서 받아 열고 첫 안내를 끝까지 마칩니다. 맥에서 열리지 않으면: 시스템 설정 > 개인정보 보호 및 보안 > 그래도 열기. 윈도우: 첫 안내가 끝나면 PowerShell을 새로 엽니다.
@@ -29,13 +29,13 @@ npx github:wonseokjung/connect-ai-marketer setup
 3. **바이브코딩 도구 하나**: Claude Code, ChatGPT Codex, Antigravity(Gemini) 중 쓰는 것 하나면 됩니다. 글은 이 도구가 씁니다.
 4. **설치 한 줄**: 터미널에서 아래를 실행합니다. 바이브코딩 도구에게 실행해 달라고 해도 됩니다.
    ```bash
-   npx github:wonseokjung/connect-ai-marketer setup
+   npx --allow-git=root github:wonseokjung/connect-ai-marketer setup
    ```
 5. **그 브라우저에서 로그인**: 팀이 일할 사이트(인스타그램, X, 스레드, 유튜브 스튜디오)에 그 브라우저 안에서 로그인해 둡니다. 비밀번호와 2단계 인증은 직접 합니다.
 6. **점검하고 근무 시작**:
    ```bash
-   npx github:wonseokjung/connect-ai-marketer doctor
-   npx github:wonseokjung/connect-ai-marketer watch
+   npx --allow-git=root github:wonseokjung/connect-ai-marketer doctor
+   npx --allow-git=root github:wonseokjung/connect-ai-marketer watch
    ```
 
 ## 팀
@@ -77,7 +77,7 @@ watch              ─▶ 댓글은 10분마다, daily 는 하루 한 번
 먼저 `doctor` 를 실행하세요. 안 되는 줄마다 영어와 한국어로 고치는 방법이 나옵니다. 그래도 막히면 doctor 결과를 바이브코딩 도구에 붙여 넣고 고쳐 달라고 하세요.
 
 **윈도우: 이 시스템에서 스크립트를 실행할 수 없으므로...**
-PowerShell 이 `npx` 를 막은 것입니다. `npx` 대신 `npx.cmd` 로 실행하거나(예: `npx.cmd github:wonseokjung/connect-ai-marketer setup`), 명령 프롬프트(cmd)에서 같은 줄을 실행하세요. 내 계정에서만 스크립트를 허용하려면: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`
+PowerShell 이 `npx` 를 막은 것입니다. `npx` 대신 `npx.cmd` 로 실행하거나(예: `npx.cmd --allow-git=root github:wonseokjung/connect-ai-marketer setup`), 명령 프롬프트(cmd)에서 같은 줄을 실행하세요. 내 계정에서만 스크립트를 허용하려면: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`
 
 **node, npx, ego-browser 를 찾을 수 없다 / command not found**
 터미널은 열릴 때만 PATH를 읽습니다. Node.js 를 설치한 뒤, 또는 에고라이트 첫 안내를 마친 뒤에는 터미널을 닫고 새로 여세요. 맥에서 ego-browser 만 안 잡히면 지금 창에서 `export PATH="$HOME/.local/bin:$PATH"`
@@ -101,7 +101,7 @@ setup 이 `skill/SKILL.md` 를 `~/.claude/skills/connect-ai-marketer`(Claude Cod
 회사 PC는 보안 정책으로 새 브라우저나 스크립트가 막혀 있는 경우가 많습니다. 개인 컴퓨터에서 하시거나, IT 담당자에게 에고라이트와 Node.js 허용을 문의하세요. 정책을 우회하지는 마세요.
 
 **npx github: 가 매번 느려요**
-npx 는 매번 GitHub 에서 킷을 받아 옵니다. 설치해 두려면 `npm install -g github:wonseokjung/connect-ai-marketer` 후 `connect-ai-marketer doctor` 처럼 쓰세요.
+npx 는 매번 GitHub 에서 킷을 받아 옵니다. 설치해 두려면 `npm install -g --allow-git=root github:wonseokjung/connect-ai-marketer` 후 `connect-ai-marketer doctor` 처럼 쓰세요.
 
 ## 라이선스
 MIT + Commons Clause. 읽고, 쓰고, 고치고, 나눠도 되고, 내 사업 홍보에 써도 됩니다. 이 코드를 팔거나, 이 코드로 유료 강의 · 호스팅 · 서비스를 파는 것은 안 됩니다. 자세한 내용은 LICENSE.
@@ -112,7 +112,7 @@ Node 20 이상(에고라이트만 쓰면 18 이상), 맥 또는 윈도우, 쓰�
 <!-- team:start -->
 ## CONNECT AI LAB의 AI 직원들 (14명) · ELDO 브라우저
 
-AI 직원을 오픈소스로 하나씩 만들고 있어요. 필요한 직원부터 데려가 쓰거나, [ELDO 브라우저](https://eldobrowser.com)와 [`wonseokjung/eldo`](https://github.com/wonseokjung/eldo)로 14명 전체를 한 번에 설치할 수 있어요 (`npx github:wonseokjung/eldo`).
+AI 직원을 오픈소스로 하나씩 만들고 있어요. 필요한 직원부터 데려가 쓰거나, [ELDO 브라우저](https://eldobrowser.com)와 [`wonseokjung/eldo`](https://github.com/wonseokjung/eldo)로 14명 전체를 한 번에 설치할 수 있어요 (`npx --allow-git=root github:wonseokjung/eldo`).
 
 <table>
 <tr><td width="34%" valign="top"><b>ELDO 브라우저 · 통합 허브</b><br><a href="https://eldobrowser.com"><code>eldobrowser.com</code></a> · <a href="https://github.com/wonseokjung/eldo"><code>eldo</code></a></td><td valign="top">AI 직원이 일하는 무료 브라우저(macOS 공증 · Windows). 로그인은 한 번, 실행은 AI 직원이 맡고 결제와 인증은 대표님께 넘겨요.</td></tr>
