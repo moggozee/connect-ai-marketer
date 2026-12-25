@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {wrap, run} from '../../lib/ego.mjs';
 import {writeJson, today} from '../../lib/paths.mjs';
-import {stat} from '../../lib/num.mjs';
+import {count, stat} from '../../lib/num.mjs';
 
 export const id = 'listener';
 
@@ -44,6 +44,9 @@ done(out);
 // the steps the plan panel shows in ELDO, in the order the search runs
 export const plan = (keywords) => keywords.flatMap((q) => ['X 인기 글 읽기: ' + q, 'X 최신 글 읽기: ' + q, '스레드 검색 읽기: ' + q]);
 
+// a Threads post ends with its bare numbers, likes first: 1,234 · 24K · 1.2만
+const N = '(\\d[\\d,.]*[KMB천만억]?)', THREADS_TAIL = new RegExp(`${N}\\s*\\n${N}\\s*\\n?${N}?\\s*\\n?${N}?\\s*$`);
+
 export function rank(posts, keywords) {
   const seen = new Set();
   const flat = (t) => ' ' + (t || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ';
@@ -52,9 +55,8 @@ export function rank(posts, keywords) {
     .filter((p) => p.url && !seen.has(p.url) && seen.add(p.url))
     .filter((p) => kws.some((k) => flat(p.text).includes(k)))
     .map((p) => {
-      const tail = p.site === 'threads' ? (p.text.match(/(\d[\d,.]*K?)\s*\n(\d[\d,.]*K?)\s*\n?(\d[\d,.]*K?)?\s*\n?(\d[\d,.]*K?)?\s*$/) || []) : [];
-      const k = (v) => !v ? 0 : /K$/.test(v) ? parseFloat(v) * 1000 : +v.replace(/,/g, '');
-      const likes = p.site === 'x' ? stat(p.stats, 'like', '마음에 들어요|좋아요') : k(tail[1]);
+      const tail = p.site === 'threads' ? (p.text.match(THREADS_TAIL) || []) : [];
+      const likes = p.site === 'x' ? stat(p.stats, 'like', '마음에 들어요|좋아요') : count(tail[1]);
       const views = p.site === 'x' ? stat(p.stats, 'view', '조회수?') : 0;
       return {...p, likes, views, score: likes * 10 + views / 100};
     })

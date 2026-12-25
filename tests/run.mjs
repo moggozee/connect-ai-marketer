@@ -270,6 +270,10 @@ await t('a notification we could not read is looked at again next time, never wr
   try { await replier.scan(wh, {instagram: {handle: 'shop'}}); } finally { delete process.env.CONNECT_AI_CAB; delete process.env.CONNECT_AI_BROWSER; }
   assert.deepEqual(Object.keys(log.read(wh, 'comment-replier')), ['22']);
 });
+await t('Threads numbers are read from a Threads in Korean too', () => {
+  const likes = (tail) => rank([{site: 'threads', text: 'AI 직원 이야기\n' + tail, url: 'u'}], ['AI'])[0].likes;
+  assert.deepEqual(['1.2만\n35\n12', '3천\n35', '2.4K\n35\n12\n3', '1,234\n35\n12', '35\n12'].map(likes), [12000, 3000, 2400, 1234, 35]);
+});
 await t('Korean from the writer and the browser survives being cut into pieces', async () => {
   const slow = path.join(h, 'slow.mjs');
   const bytes = "const b = Buffer.from('__CAM_RESULT__' + JSON.stringify('가나다') + '\\n'); process.stdin.resume(); process.stdin.on('end', () => { process.stdout.write(b.subarray(0, 16)); setTimeout(() => process.stdout.write(b.subarray(16)), 150); });\n";
