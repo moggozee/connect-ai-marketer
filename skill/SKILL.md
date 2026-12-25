@@ -54,6 +54,7 @@ Local copies (`chat-*.gif`, square `*.gif`, and `mascot.json` in CONNECT AI HQ 2
   1. `CAM run comment-replier scan` → read the file it prints (`out/comments-<date>.json`).
   2. For each comment write `{commentId, url, user, reply}` into `replies.json`.
   3. `CAM run comment-replier send --file replies.json` → queued in the inbox (or sent if the user put `comment-replier` in `config.autoSend`).
+  4. A reply marked `unsure` may already be up: give the user the comment's link to look at. Never write or send it again. `failed` did not go out: `CAM inbox` shows why, `CAM approve <id>` tries again.
 - 24 hours without an open chat: set `config.writer.command` to your agent's headless command (`claude -p`, `codex exec`), then `CAM watch`. Every 10 minutes it scans, asks the agent for JSON replies, and queues them.
 - New video: `CAM team new-video --video <id> --sheet sheet.json --post post.json`
   - sheet.json: `{title, description, playlists, tags}`

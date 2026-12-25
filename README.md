@@ -65,7 +65,7 @@ watch              ─▶ comments every 10 min, the daily event once a day
 
 - **Roles** live in `roles/<id>/` (`role.json` + `run.mjs`) and pass work as files in your work folder.
 - **Team plan** `team.json` is the order. Setup copies it to your work folder; change it to make your own team. Optional steps (analyst, benchmarker) run once their handle or keyword is set in `config.json`.
-- **Approval inbox**: every post and reply waits until you run `approve <id>`. List a role in `config.autoSend` only when you trust it to send alone.
+- **Approval inbox**: every post and reply waits until you run `approve <id>`. List a role in `config.autoSend` only when you trust it to send alone. What did not go out stays in `inbox` with the reason. A reply we could not see after pressing Post is marked `unsure`: it is never sent twice, look at the comment yourself.
 - **Read only by default**: listener, benchmarker, analyst and breakdown only read public pages. They never like, follow, subscribe or reply.
 - **Desk**: `desk` opens one page with today's approvals, replies, upload checks, your numbers, the benchmark and what people are saying.
 - **Human gates**: your logins, every post, and the final Post click (unless you turn on `crossposter.finalClick`).
